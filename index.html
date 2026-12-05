@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa familial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux, familial, un brin de mystère.
+   IDEA: un mur d'étiquettes-cadeaux suspendues à une ficelle, chacune avec la photo d'un membre de la famille.
+   PICTURE: la guirlande d'étiquettes = l'écran d'accueil ; la révélation = un paquet qui s'ouvre.
+   COLOUR and TYPE: vert sapin profond, papier blanc, rouge ruban, or pour l'accent. Baloo 2 + Nunito.
+   LAYOUT: titre court, grille d'étiquettes, fenêtre de mot de passe, espace organisateur discret en bas. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#0f3d2e,#0a241c);--bg2:light-dark(#145240,#0f3328);
+  --paper:light-dark(#ffffff,#f4f1ea);--ink:#1b2621;--onbg:#f3f7f4;--muted:light-dark(#b9d3c6,#9dbcad);
+  --red:#c8102e;--gold:#f2c14e;--line:rgba(255,255,255,.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--onbg);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+  background-image:radial-gradient(circle at 15% 10%,rgba(255,255,255,.07) 0 2px,transparent 3px),radial-gradient(circle at 70% 30%,rgba(255,255,255,.06) 0 1.5px,transparent 2.5px);
+  background-size:140px 140px,90px 90px}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800}
+h2{font-size:clamp(26px,4vw,34px);font-weight:800}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.lead{color:var(--muted);max-width:60ch;margin:10px 0 0}
+button,input{font:inherit}
+.btn{min-height:44px;padding:10px 20px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.btn.gold{background:var(--gold);color:#3a2a00}
+.btn:focus-visible,.tag:focus-visible,input:focus-visible,.link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+/* guirlande */
+.string{position:relative;margin-top:28px}
+.string::before{content:"";position:absolute;left:-5vw;right:-5vw;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold) 8%,var(--gold) 92%,transparent)}
+.tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:34px 22px;padding-top:26px;list-style:none;margin:0;padding-left:0}
+.tag{position:relative;display:block;width:100%;background:var(--paper);color:var(--ink);border:0;border-radius:14px 14px 18px 18px;padding:26px 12px 14px;cursor:pointer;
+  text-align:center;box-shadow:0 10px 0 -4px rgba(0,0,0,.18),0 18px 30px -12px rgba(0,0,0,.5);transform-origin:50% -24px;transition:transform .25s}
+.tag::before{content:"";position:absolute;top:-26px;left:50%;width:2px;height:30px;background:var(--gold)}
+.tag::after{content:"";position:absolute;top:8px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--gold)}
+.tags li:nth-child(odd) .tag{transform:rotate(-2.5deg)}.tags li:nth-child(even) .tag{transform:rotate(2deg)}
+.tag:hover{transform:rotate(0) translateY(-3px)!important}
+.tag img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#dfe7e2}
+.tag b{display:block;font-family:"Baloo 2",sans-serif;font-size:22px;margin-top:8px}
+/* modal */
+.veil{position:fixed;inset:0;background:rgba(4,20,14,.72);display:none;place-items:center;padding:16px;z-index:10}
+.veil.on{display:grid}
+.card{background:var(--paper);color:var(--ink);border-radius:20px;padding:26px;width:min(420px,100%);box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.card .who{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.card .who img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+label{display:block;font-weight:700;margin-bottom:6px}
+input[type=text],input[type=password]{width:100%;min-height:48px;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid #c9d6cf;background:#fff;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;justify-content:flex-end}
+.err{color:var(--red);font-weight:700;min-height:1.5em;margin:8px 0 0}
+.hint{font-size:14px;color:#55665e;margin:8px 0 0}
+/* révélation */
+.reveal{text-align:center;display:none}
+.reveal.on{display:block}
+.box{position:relative;width:min(300px,78vw);margin:28px auto 0;aspect-ratio:1}
+.box .photo{position:absolute;inset:8%;border-radius:18px;overflow:hidden;background:var(--paper);box-shadow:0 20px 40px -14px rgba(0,0,0,.6)}
+.box .photo img{width:100%;height:100%;object-fit:cover}
+.box .lid,.box .body{position:absolute;left:0;right:0;background:var(--red);border-radius:14px}
+.box .body{bottom:0;height:62%;transition:transform 1s .5s ease-in,opacity .6s 1.2s}
+.box .lid{top:20%;height:20%;background:#a50d26;transition:transform .9s cubic-bezier(.5,-.4,.6,1),opacity .5s .6s}
+.box .body::before,.box .lid::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:16%;margin-left:-8%;background:var(--gold)}
+.box.open .lid{transform:translateY(-140%) rotate(-18deg);opacity:0}
+.box.open .body{transform:translateY(60%);opacity:0}
+.big{font-family:"Baloo 2",sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;color:var(--gold);line-height:1;margin:18px 0 6px}
+@media (prefers-reduced-motion:reduce){.box .lid,.box .body,.tag{transition:none}}
+/* organisateur */
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px);margin-top:22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:18px}
+.stat{background:rgba(255,255,255,.06);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-family:"Baloo 2",sans-serif;font-size:32px;line-height:1.1;color:var(--gold)}
+.stat span{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:14px}
+td .p{display:flex;align-items:center;gap:10px}
+td .p img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+code.pw{font-size:15px;background:rgba(0,0,0,.25);padding:4px 8px;border-radius:8px;white-space:nowrap}
+.mini{min-height:36px;padding:6px 12px;font-size:14px}
+.ok{color:#8fe3a8;font-weight:700}.ko{color:#ff8a8a;font-weight:700}
+.tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+.ticket{background:var(--paper);color:var(--ink);border-radius:12px;padding:12px;border:2px dashed #b8c7bf;display:flex;gap:10px;align-items:center}
+.ticket img{width:48px;height:48px;border-radius:10px;object-fit:cover}
+.ticket small{display:block;color:#55665e}
+.ticket code{font-weight:700;overflow-wrap:anywhere}
+footer{text-align:center;padding:10px 16px 40px;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:600px){.tags{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 14px}.tag b{font-size:19px}
+  table{font-size:14px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+
+<main id="home" class="band">
+  <h1>Secret Santa de la famille</h1>
+  <p class="lead">Clique sur ton étiquette, entre le mot de passe que Momo t'a donné, et découvre à qui tu offres un cadeau. Chut, c'est un secret !</p>
+  <div class="string"><ul class="tags" id="tags"></ul></div>
+</main>
+
+<section id="result" class="band reveal" aria-live="polite">
+  <p class="lead" style="margin:0 auto" id="hello"></p>
+  <div class="box" id="box"><div class="photo"><img id="toImg" alt=""></div><div class="body"></div><div class="lid"></div></div>
+  <p class="big" id="toName"></p>
+  <p class="lead" style="margin:0 auto 22px">Garde-le pour toi jusqu'au jour J.</p>
+  <button class="btn ghost" id="back">Fermer et revenir à l'accueil</button>
+</section>
+
+<section id="admin" class="band" hidden>
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end">
+    <div><h2>Espace organisateur</h2><p class="lead">Tout pour piloter le Secret Santa, sans jamais voir qui a pioché qui.</p></div>
+    <button class="btn ghost" id="adminOut">Se déconnecter</button>
+  </div>
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <h3 style="font-size:24px">Mots de passe à distribuer</h3>
+    <p class="lead" style="margin-top:6px">Donne à chacun son mot de passe (à l'oral, sur un papier plié…). Le bouton « Tester » vérifie que le mot de passe ouvre bien la bonne enveloppe, sans afficher le résultat.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button class="btn gold mini" id="showAll">Afficher tous les mots de passe</button>
+      <button class="btn ghost mini" id="testAll">Tout tester</button>
+    </div>
+    <table><thead><tr><th>Participant</th><th>Mot de passe</th><th class="hide-sm">Contrôle</th><th></th></tr></thead><tbody id="pwRows"></tbody></table>
+  </div>
+
+  <div class="panel">
+    <h3 style="font-size:24px">Billets à découper</h3>
+    <p class="lead" style="margin-top:6px">Une capture d'écran de cette zone, et tu peux imprimer puis découper les billets.</p>
+    <div class="tickets" id="tickets"></div>
+  </div>
+</section>
+
+<footer><button class="link" id="adminBtn">Espace organisateur</button></footer>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <form class="card" id="form" autocomplete="off">
+    <div class="who" id="who"><img id="whoImg" alt=""><div><h3 id="dlgTitle" style="font-size:26px"></h3><span class="hint" id="dlgSub" style="margin:0"></span></div></div>
+    <label for="pw">Mot de passe</label>
+    <input type="password" id="pw" autocapitalize="off" spellcheck="false" required>
+    <p class="err" id="err"></p>
+    <p class="hint" id="dlgHint"></p>
+    <div class="row"><button type="button" class="btn ghost" id="cancel" style="color:var(--ink)">Annuler</button><button class="btn" id="go">Ouvrir</button></div>
+  </form>
+</div>
+
+<script src="data.js"></script>
+<script>
+{
+const D = window.SANTA;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const img = (id) => 'img/' + id + '.jpg';
+const byId = Object.fromEntries(D.people.map((p) => [p.id, p]));
+
+const ub = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+async function openBox(box, password) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: ub(box.s), iterations: D.iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub(box.i) }, key, ub(box.c));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, '-');
+
+$('tags').innerHTML = D.people.map((p) =>
+  `<li><button class="tag" data-id="${esc(p.id)}"><img src="${img(p.id)}" alt=""><b>${esc(p.name)}</b></button></li>`).join('');
+
+let mode = null, current = null, adminPw = null;
+function openDialog(m, person) {
+  mode = m; current = person;
+  $('err').textContent = ''; $('pw').value = '';
+  if (m === 'user') {
+    $('whoImg').hidden = false; $('whoImg').src = img(person.id);
+    $('dlgTitle').textContent = 'Salut ' + person.name + ' !';
+    $('dlgSub').textContent = 'Ce n\'est pas toi ? Annule et choisis ton étiquette.';
+    $('dlgHint').textContent = 'Le mot de passe ressemble à « mot-mot-12 ».';
+    $('go').textContent = 'Découvrir mon cadeau';
+  } else {
+    $('whoImg').hidden = false; $('whoImg').src = img('momo');
+    $('dlgTitle').textContent = 'Espace organisateur';
+    $('dlgSub').textContent = 'Réservé à Momo.';
+    $('dlgHint').textContent = 'Utilise le mot de passe organisateur, pas ton mot de passe de participant.';
+    $('go').textContent = 'Entrer';
+  }
+  $('veil').classList.add('on');
+  setTimeout(() => $('pw').focus(), 30);
+}
+function closeDialog() { $('veil').classList.remove('on'); }
+
+$('tags').addEventListener('click', (e) => {
+  const b = e.target.closest('.tag'); if (b) openDialog('user', byId[b.dataset.id]);
+});
+$('adminBtn').addEventListener('click', () => adminPw ? showAdmin() : openDialog('admin'));
+$('cancel').addEventListener('click', closeDialog);
+$('veil').addEventListener('click', (e) => { if (e.target === $('veil')) closeDialog(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = norm($('pw').value); if (!pw) return;
+  $('go').disabled = true; $('err').textContent = 'Vérification…';
+  try {
+    if (mode === 'user') {
+      const r = await openBox(current.box, pw);
+      closeDialog(); reveal(current, byId[r.to]);
+    } else {
+      const r = await openBox(D.admin, pw);
+      adminPw = r.passwords; closeDialog(); showAdmin();
+    }
+  } catch (_) {
+    $('err').textContent = 'Mot de passe incorrect, réessaie.';
+  } finally { $('go').disabled = false; }
+});
+
+function reveal(me, to) {
+  $('home').hidden = true; $('admin').hidden = true; $('adminBtn').parentElement.hidden = true;
+  $('result').classList.add('on');
+  $('hello').textContent = me.name + ', tu offres un cadeau à…';
+  $('toImg').src = img(to.id); $('toName').textContent = '';
+  const box = $('box'); box.classList.remove('open');
+  requestAnimationFrame(() => setTimeout(() => { box.classList.add('open'); $('toName').textContent = to.name + ' !'; }, 400));
+  window.scrollTo(0, 0);
+}
+function home() {
+  $('result').classList.remove('on'); $('box').classList.remove('open');
+  $('toImg').removeAttribute('src'); $('toName').textContent = '';
+  $('admin').hidden = true; $('home').hidden = false; $('adminBtn').parentElement.hidden = false;
+  window.scrollTo(0, 0);
+}
+$('back').addEventListener('click', home);
+
+const test = {};
+function showAdmin() {
+  $('home').hidden = true; $('result').classList.remove('on'); $('admin').hidden = false;
+  $('adminBtn').parentElement.hidden = true;
+  const c = D.check;
+  const stats = [
+    [c.participants, 'participants'],
+    [c.selfDraws === 0 ? 'Aucun' : c.selfDraws, 'participant ne s\'est pioché lui-même'],
+    [c.everyoneReceivesOnce ? 'Oui' : 'Non', 'chacun reçoit exactement un cadeau'],
+    [D.drawnAt, 'date du tirage'],
+  ];
+  $('stats').innerHTML = stats.map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  renderRows(false);
+  $('tickets').innerHTML = D.people.map((p) => `<div class="ticket"><img src="${img(p.id)}" alt=""><div><small>Secret Santa · ${esc(p.name)}</small><code>${esc(adminPw[p.id] || '')}</code></div></div>`).join('');
+  window.scrollTo(0, 0);
+}
+let shownAll = false;
+const shown = new Set();
+function renderRows() {
+  $('pwRows').innerHTML = D.people.map((p) => {
+    const vis = shownAll || shown.has(p.id);
+    const t = test[p.id];
+    const st = t === undefined ? '<span style="color:var(--muted)">non testé</span>' : t ? '<span class="ok">✓ fonctionne</span>' : '<span class="ko">✗ erreur</span>';
+    return `<tr><td><div class="p"><img src="${img(p.id)}" alt=""><b>${esc(p.name)}</b></div></td>
+      <td><code class="pw">${vis ? esc(adminPw[p.id] || '') : '••••••••••'}</code></td>
+      <td class="hide-sm">${st}</td>
+      <td><div class="row" style="margin:0;justify-content:flex-end">
+        <button class="btn ghost mini" data-act="toggle" data-id="${esc(p.id)}">${vis ? 'Masquer' : 'Voir'}</button>
+        <button class="btn ghost mini" data-act="copy" data-id="${esc(p.id)}">Copier</button>
+        <button class="btn ghost mini" data-act="test" data-id="${esc(p.id)}">Tester</button></div></td></tr>`;
+  }).join('');
+}
+async function runTest(id) {
+  try { await openBox(byId[id].box, adminPw[id]); test[id] = true; } catch (_) { test[id] = false; }
+}
+$('pwRows').addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.id;
+  if (b.dataset.act === 'toggle') { shown.has(id) ? shown.delete(id) : shown.add(id); renderRows(); }
+  if (b.dataset.act === 'copy') {
+    try { await navigator.clipboard.writeText(adminPw[id]); b.textContent = 'Copié !'; } catch (_) { b.textContent = 'Échec'; }
+    setTimeout(() => { b.textContent = 'Copier'; }, 1500);
+  }
+  if (b.dataset.act === 'test') { b.textContent = '…'; await runTest(id); renderRows(); }
+});
+$('showAll').addEventListener('click', () => {
+  shownAll = !shownAll; shown.clear();
+  $('showAll').textContent = shownAll ? 'Masquer tous les mots de passe' : 'Afficher tous les mots de passe';
+  renderRows();
+});
+$('testAll').addEventListener('click', async () => {
+  $('testAll').textContent = 'Test en cours…';
+  for (const p of D.people) await runTest(p.id);
+  renderRows(); $('testAll').textContent = 'Tout tester';
+});
+$('adminOut').addEventListener('click', () => { adminPw = null; shownAll = false; shown.clear(); home(); });
+}
+</script>
+</body>
+</html>
